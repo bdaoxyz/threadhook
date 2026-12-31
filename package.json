@@ -1,0 +1,10 @@
+{
+  "name": "threadhook",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Sends each T3 Code thread event straight to the bot that owns the thread",
+  "license": "MIT",
+  "bin": { "threadhook": "bin/threadhook" },
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

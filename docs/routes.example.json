@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "titlePrefix": "[GB]",
+  "routes": {
+    "my-bot": { "match": [{ "project": "<t3-project-id>" }], "live": false }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "allowedHosts": ["<routine-host>"],
+  "bots": {
+    "my-bot": {
+      "url": "https://<routine-host>/<routine-path>",
+      "auth": "standard-webhooks"
+    }
+  }
+}

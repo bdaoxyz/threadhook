@@ -1,0 +1,292 @@
+{
+ "description": "Recorded run end (scrubbed): typed in the T3 app; run completed, thread idle.",
+ "before": {
+  "createdBy": "user",
+  "creationSource": "web",
+  "id": "fake-018",
+  "projectId": "fake-019",
+  "title": "Sample thread 3",
+  "providerInstanceId": "fake-003",
+  "modelSelection": {
+   "instanceId": "fake-003",
+   "model": "sample-model",
+   "options": [
+    {
+     "id": "fake-004",
+     "value": "sample-value"
+    },
+    {
+     "id": "fake-020",
+     "value": false
+    }
+   ]
+  },
+  "runtimeMode": "full-access",
+  "interactionMode": "default",
+  "branch": "sample-branch",
+  "worktreePath": null,
+  "linkedPullRequest": null,
+  "pullRequests": [],
+  "lineage": {
+   "parentThreadId": null,
+   "relationshipToParent": null,
+   "rootThreadId": "fake-018"
+  },
+  "forkedFrom": null,
+  "activeProviderThreadId": "provider-thread:fake-021",
+  "latestRunId": "run:fake-022",
+  "latestRunRequestedAt": "2026-01-13T04:05:09.527Z",
+  "latestRunStartedAt": "2026-01-13T04:05:09.552Z",
+  "latestRunCompletedAt": "2026-01-13T04:05:34.981Z",
+  "latestRunStopRequested": false,
+  "latestRunBackgroundWake": false,
+  "latestRunQuiet": false,
+  "activeRunId": "run:fake-022",
+  "activityRunStartedAt": null,
+  "activityRunStatus": null,
+  "blockedOnThreadWait": false,
+  "status": "running",
+  "lastError": null,
+  "lastErrorClass": null,
+  "lastErrorCode": null,
+  "usageLimitResetAt": null,
+  "pendingRuntimeRequest": null,
+  "pendingGuestMessageCount": 0,
+  "latestVisibleMessage": null,
+  "latestUserMessageAt": "2026-01-13T04:05:09.527Z",
+  "latestUserAuthoredMessageAt": "2026-01-13T04:05:09.527Z",
+  "hasActionableProposedPlan": false,
+  "pendingBackgroundTasks": [],
+  "providerInstanceHistory": [
+   "fake-003"
+  ],
+  "goal": null,
+  "itemCount": 10,
+  "visibleItemCount": 10,
+  "createdAt": "2026-01-13T03:55:55.755Z",
+  "updatedAt": "2026-01-13T04:05:34.991Z",
+  "archivedAt": null,
+  "settledOverride": "settled",
+  "settledAt": "2026-01-13T04:05:34.981Z",
+  "unsettledAt": null,
+  "snoozedUntil": null,
+  "snoozedAt": null,
+  "limitRecovery": null,
+  "pinnedAt": null,
+  "autoSettleDisabledAt": null,
+  "pinOrderKey": null,
+  "activeOrderKey": null,
+  "lastVisitedAt": "2026-01-13T04:05:34.991Z",
+  "opens": {
+   "openedAt": 1767614400000,
+   "score": 1,
+   "picks": []
+  },
+  "titleRegeneration": null,
+  "lastTitleRegeneration": null,
+  "deletedAt": null
+ },
+ "after": {
+  "createdBy": "user",
+  "creationSource": "web",
+  "id": "fake-018",
+  "projectId": "fake-019",
+  "title": "Sample thread 3",
+  "providerInstanceId": "fake-003",
+  "modelSelection": {
+   "instanceId": "fake-003",
+   "model": "sample-model",
+   "options": [
+    {
+     "id": "fake-004",
+     "value": "sample-value"
+    },
+    {
+     "id": "fake-020",
+     "value": false
+    }
+   ]
+  },
+  "runtimeMode": "full-access",
+  "interactionMode": "default",
+  "branch": "sample-branch",
+  "worktreePath": null,
+  "linkedPullRequest": null,
+  "pullRequests": [],
+  "lineage": {
+   "parentThreadId": null,
+   "relationshipToParent": null,
+   "rootThreadId": "fake-018"
+  },
+  "forkedFrom": null,
+  "activeProviderThreadId": "provider-thread:fake-021",
+  "latestRunId": "run:fake-022",
+  "latestRunRequestedAt": "2026-01-13T04:05:09.527Z",
+  "latestRunStartedAt": "2026-01-13T04:05:09.552Z",
+  "latestRunCompletedAt": "2026-01-13T04:05:34.981Z",
+  "latestRunStopRequested": false,
+  "latestRunBackgroundWake": false,
+  "latestRunQuiet": false,
+  "activeRunId": null,
+  "activityRunStartedAt": null,
+  "activityRunStatus": null,
+  "blockedOnThreadWait": false,
+  "status": "completed",
+  "lastError": null,
+  "lastErrorClass": null,
+  "lastErrorCode": null,
+  "usageLimitResetAt": null,
+  "pendingRuntimeRequest": null,
+  "pendingGuestMessageCount": 0,
+  "latestVisibleMessage": null,
+  "latestUserMessageAt": "2026-01-13T04:05:09.527Z",
+  "latestUserAuthoredMessageAt": "2026-01-13T04:05:09.527Z",
+  "hasActionableProposedPlan": false,
+  "pendingBackgroundTasks": [],
+  "providerInstanceHistory": [
+   "fake-003"
+  ],
+  "goal": null,
+  "itemCount": 10,
+  "visibleItemCount": 10,
+  "createdAt": "2026-01-13T03:55:55.755Z",
+  "updatedAt": "2026-01-13T04:05:34.991Z",
+  "archivedAt": null,
+  "settledOverride": "settled",
+  "settledAt": "2026-01-13T04:05:34.981Z",
+  "unsettledAt": null,
+  "snoozedUntil": null,
+  "snoozedAt": null,
+  "limitRecovery": null,
+  "pinnedAt": null,
+  "autoSettleDisabledAt": null,
+  "pinOrderKey": null,
+  "activeOrderKey": null,
+  "lastVisitedAt": "2026-01-13T04:05:34.991Z",
+  "opens": {
+   "openedAt": 1767614400000,
+   "score": 1,
+   "picks": []
+  },
+  "titleRegeneration": null,
+  "lastTitleRegeneration": null,
+  "deletedAt": null
+ },
+ "runId": "run:fake-022",
+ "requestId": null,
+ "projection": {
+  "thread": null,
+  "runs": [
+   {
+    "id": "run:fake-022",
+    "threadId": "fake-018",
+    "ordinal": 6,
+    "providerInstanceId": "fake-003",
+    "modelSelection": {
+     "instanceId": "fake-003",
+     "model": "sample-model",
+     "options": [
+      {
+       "id": "fake-004",
+       "value": "sample-value"
+      },
+      {
+       "id": "fake-020",
+       "value": false
+      }
+     ]
+    },
+    "providerThreadId": "provider-thread:fake-021",
+    "userMessageId": "fake-023",
+    "rootNodeId": "node:run:fake-024",
+    "activeAttemptId": "fake-025",
+    "status": "completed",
+    "queuePosition": null,
+    "requestedAt": "2026-01-13T04:05:09.527Z",
+    "startedAt": "2026-01-13T04:05:09.552Z",
+    "completedAt": "2026-01-13T04:05:34.981Z",
+    "checkpointId": "fake-026",
+    "contextHandoffId": null
+   }
+  ],
+  "attempts": [],
+  "nodes": [],
+  "subagents": [],
+  "providerSessions": [],
+  "providerThreads": [],
+  "providerTurns": [],
+  "runtimeRequests": [],
+  "messages": [
+   {
+    "createdBy": "user",
+    "creationSource": "web",
+    "id": "fake-023",
+    "threadId": "fake-018",
+    "runId": "run:fake-022",
+    "nodeId": "node:run:fake-024",
+    "role": "user",
+    "text": "Sample text written for the fixture.",
+    "attachments": [],
+    "streaming": false,
+    "createdAt": "2026-01-13T04:05:09.527Z",
+    "updatedAt": "2026-01-13T04:05:09.527Z"
+   }
+  ],
+  "plans": [],
+  "turnItems": [
+   {
+    "id": "turn-item:fake-027",
+    "threadId": "fake-018",
+    "runId": "run:fake-022",
+    "nodeId": "node:run:fake-024",
+    "providerThreadId": "provider-thread:fake-021",
+    "providerTurnId": null,
+    "nativeItemRef": null,
+    "parentItemId": null,
+    "ordinal": 6000001,
+    "status": "completed",
+    "title": null,
+    "startedAt": "2026-01-13T04:05:09.527Z",
+    "completedAt": "2026-01-13T04:05:09.527Z",
+    "updatedAt": "2026-01-13T04:05:09.527Z",
+    "createdBy": "user",
+    "creationSource": "web",
+    "type": "user_message",
+    "messageId": "fake-023",
+    "inputIntent": "turn_start",
+    "text": "Sample text written for the fixture.",
+    "attachments": []
+   },
+   {
+    "id": "turn-item:fake-028",
+    "threadId": "fake-018",
+    "runId": "run:fake-022",
+    "nodeId": "node:fake-029",
+    "providerThreadId": "provider-thread:fake-021",
+    "providerTurnId": "fake-030",
+    "nativeItemRef": {
+     "driver": "fake-003",
+     "nativeId": "fake-031",
+     "strength": "sample-strength"
+    },
+    "parentItemId": null,
+    "ordinal": 6000009,
+    "status": "completed",
+    "title": null,
+    "startedAt": "2026-01-13T04:05:34.872Z",
+    "completedAt": "2026-01-13T04:05:34.875Z",
+    "updatedAt": "2026-01-13T04:05:34.875Z",
+    "type": "assistant_message",
+    "messageId": "message:fake-032",
+    "text": "Sample text written for the fixture.",
+    "streaming": false
+   }
+  ],
+  "checkpointScopes": [],
+  "checkpoints": [],
+  "contextHandoffs": [],
+  "contextTransfers": [],
+  "visibleTurnItems": [],
+  "updatedAt": "2026-01-13T04:05:34.991Z"
+ }
+}

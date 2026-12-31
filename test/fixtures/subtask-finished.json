@@ -1,0 +1,291 @@
+{
+ "description": "Recorded run end (scrubbed) in a sub-task thread (id starts thread:delegated-task:) that completed.",
+ "before": {
+  "createdBy": "agent",
+  "creationSource": "mcp",
+  "id": "thread:delegated-task:fake-048",
+  "projectId": "fake-019",
+  "title": "Sample thread 6",
+  "providerInstanceId": "fake-035",
+  "modelSelection": {
+   "instanceId": "fake-035",
+   "model": "sample-model",
+   "options": [
+    {
+     "id": "fake-036",
+     "value": "sample-value"
+    }
+   ]
+  },
+  "runtimeMode": "full-access",
+  "interactionMode": "default",
+  "branch": "sample-branch",
+  "worktreePath": null,
+  "linkedPullRequest": null,
+  "pullRequests": [],
+  "issues": [],
+  "lineage": {
+   "parentThreadId": "fake-049",
+   "relationshipToParent": "sample-relationshipToParent",
+   "rootThreadId": "fake-049"
+  },
+  "forkedFrom": {
+   "type": "node",
+   "nodeId": "node:fake-050"
+  },
+  "activeProviderThreadId": "provider-thread:fake-051",
+  "latestRunId": "run:fake-052",
+  "latestRunRequestedAt": "2026-01-12T11:00:50.041Z",
+  "latestRunStartedAt": "2026-01-12T11:00:50.906Z",
+  "latestRunCompletedAt": "2026-01-12T11:02:36.792Z",
+  "latestRunStopRequested": false,
+  "latestRunBackgroundWake": false,
+  "latestRunQuiet": false,
+  "activeRunId": "run:fake-052",
+  "activityRunStartedAt": null,
+  "activityRunStatus": null,
+  "blockedOnThreadWait": false,
+  "status": "running",
+  "lastError": null,
+  "lastErrorClass": null,
+  "lastErrorCode": null,
+  "usageLimitResetAt": null,
+  "pendingRuntimeRequest": null,
+  "pendingGuestMessageCount": 0,
+  "latestVisibleMessage": null,
+  "latestUserMessageAt": "2026-01-12T11:00:50.041Z",
+  "latestUserAuthoredMessageAt": null,
+  "hasActionableProposedPlan": false,
+  "pendingBackgroundTasks": [],
+  "providerInstanceHistory": [
+   "fake-035"
+  ],
+  "goal": null,
+  "itemCount": 10,
+  "visibleItemCount": 10,
+  "createdAt": "2026-01-12T11:00:50.040Z",
+  "updatedAt": "2026-01-12T11:10:19.485Z",
+  "archivedAt": null,
+  "settledOverride": "settled",
+  "settledAt": "2026-01-12T11:10:19.485Z",
+  "unsettledAt": null,
+  "snoozedUntil": null,
+  "snoozedAt": null,
+  "limitRecovery": null,
+  "pinnedAt": null,
+  "autoSettleDisabledAt": null,
+  "pinOrderKey": null,
+  "activeOrderKey": null,
+  "lastVisitedAt": "2026-01-12T11:00:50.040Z",
+  "opens": {
+   "openedAt": 1767614400000,
+   "score": 1,
+   "picks": []
+  },
+  "titleRegeneration": null,
+  "lastTitleRegeneration": null,
+  "deletedAt": null
+ },
+ "after": {
+  "createdBy": "agent",
+  "creationSource": "mcp",
+  "id": "thread:delegated-task:fake-048",
+  "projectId": "fake-019",
+  "title": "Sample thread 6",
+  "providerInstanceId": "fake-035",
+  "modelSelection": {
+   "instanceId": "fake-035",
+   "model": "sample-model",
+   "options": [
+    {
+     "id": "fake-036",
+     "value": "sample-value"
+    }
+   ]
+  },
+  "runtimeMode": "full-access",
+  "interactionMode": "default",
+  "branch": "sample-branch",
+  "worktreePath": null,
+  "linkedPullRequest": null,
+  "pullRequests": [],
+  "issues": [],
+  "lineage": {
+   "parentThreadId": "fake-049",
+   "relationshipToParent": "sample-relationshipToParent",
+   "rootThreadId": "fake-049"
+  },
+  "forkedFrom": {
+   "type": "node",
+   "nodeId": "node:fake-050"
+  },
+  "activeProviderThreadId": "provider-thread:fake-051",
+  "latestRunId": "run:fake-052",
+  "latestRunRequestedAt": "2026-01-12T11:00:50.041Z",
+  "latestRunStartedAt": "2026-01-12T11:00:50.906Z",
+  "latestRunCompletedAt": "2026-01-12T11:02:36.792Z",
+  "latestRunStopRequested": false,
+  "latestRunBackgroundWake": false,
+  "latestRunQuiet": false,
+  "activeRunId": null,
+  "activityRunStartedAt": null,
+  "activityRunStatus": null,
+  "blockedOnThreadWait": false,
+  "status": "completed",
+  "lastError": null,
+  "lastErrorClass": null,
+  "lastErrorCode": null,
+  "usageLimitResetAt": null,
+  "pendingRuntimeRequest": null,
+  "pendingGuestMessageCount": 0,
+  "latestVisibleMessage": null,
+  "latestUserMessageAt": "2026-01-12T11:00:50.041Z",
+  "latestUserAuthoredMessageAt": null,
+  "hasActionableProposedPlan": false,
+  "pendingBackgroundTasks": [],
+  "providerInstanceHistory": [
+   "fake-035"
+  ],
+  "goal": null,
+  "itemCount": 10,
+  "visibleItemCount": 10,
+  "createdAt": "2026-01-12T11:00:50.040Z",
+  "updatedAt": "2026-01-12T11:10:19.485Z",
+  "archivedAt": null,
+  "settledOverride": "settled",
+  "settledAt": "2026-01-12T11:10:19.485Z",
+  "unsettledAt": null,
+  "snoozedUntil": null,
+  "snoozedAt": null,
+  "limitRecovery": null,
+  "pinnedAt": null,
+  "autoSettleDisabledAt": null,
+  "pinOrderKey": null,
+  "activeOrderKey": null,
+  "lastVisitedAt": "2026-01-12T11:00:50.040Z",
+  "opens": {
+   "openedAt": 1767614400000,
+   "score": 1,
+   "picks": []
+  },
+  "titleRegeneration": null,
+  "lastTitleRegeneration": null,
+  "deletedAt": null
+ },
+ "runId": "run:fake-052",
+ "requestId": null,
+ "projection": {
+  "thread": null,
+  "runs": [
+   {
+    "id": "run:fake-052",
+    "threadId": "thread:delegated-task:fake-048",
+    "ordinal": 1,
+    "providerInstanceId": "fake-035",
+    "modelSelection": {
+     "instanceId": "fake-035",
+     "model": "sample-model",
+     "options": [
+      {
+       "id": "fake-036",
+       "value": "sample-value"
+      }
+     ]
+    },
+    "providerThreadId": "provider-thread:fake-051",
+    "userMessageId": "message:fake-053",
+    "rootNodeId": "node:run:fake-054",
+    "activeAttemptId": "fake-055",
+    "status": "completed",
+    "queuePosition": null,
+    "requestedAt": "2026-01-12T11:00:50.041Z",
+    "startedAt": "2026-01-12T11:00:50.906Z",
+    "completedAt": "2026-01-12T11:02:36.792Z",
+    "checkpointId": "fake-056",
+    "contextHandoffId": null
+   }
+  ],
+  "attempts": [],
+  "nodes": [],
+  "subagents": [],
+  "providerSessions": [],
+  "providerThreads": [],
+  "providerTurns": [],
+  "runtimeRequests": [],
+  "messages": [
+   {
+    "createdBy": "agent",
+    "creationSource": "mcp",
+    "senderThreadId": "fake-049",
+    "id": "message:fake-053",
+    "threadId": "thread:delegated-task:fake-048",
+    "runId": "run:fake-052",
+    "nodeId": "node:run:fake-054",
+    "role": "user",
+    "text": "Sample text written for the fixture.",
+    "attachments": [],
+    "streaming": false,
+    "createdAt": "2026-01-12T11:00:50.041Z",
+    "updatedAt": "2026-01-12T11:00:50.041Z"
+   }
+  ],
+  "plans": [],
+  "turnItems": [
+   {
+    "id": "turn-item:fake-057",
+    "threadId": "thread:delegated-task:fake-048",
+    "runId": "run:fake-052",
+    "nodeId": "node:run:fake-054",
+    "providerThreadId": "provider-thread:fake-051",
+    "providerTurnId": null,
+    "nativeItemRef": null,
+    "parentItemId": null,
+    "ordinal": 1000001,
+    "status": "completed",
+    "title": null,
+    "startedAt": "2026-01-12T11:00:50.041Z",
+    "completedAt": "2026-01-12T11:00:50.041Z",
+    "updatedAt": "2026-01-12T11:00:50.041Z",
+    "createdBy": "agent",
+    "creationSource": "mcp",
+    "type": "user_message",
+    "messageId": "message:fake-053",
+    "senderThreadId": "fake-049",
+    "inputIntent": "turn_start",
+    "text": "Sample text written for the fixture.",
+    "attachments": []
+   },
+   {
+    "id": "turn-item:fake-058",
+    "threadId": "thread:delegated-task:fake-048",
+    "runId": "run:fake-052",
+    "nodeId": "node:fake-059",
+    "providerThreadId": "provider-thread:fake-051",
+    "providerTurnId": "fake-060",
+    "nativeItemRef": {
+     "driver": "fake-035",
+     "nativeId": "fake-061",
+     "strength": "sample-strength"
+    },
+    "parentItemId": null,
+    "ordinal": 1000023,
+    "status": "completed",
+    "title": null,
+    "startedAt": "2026-01-12T11:02:23.053Z",
+    "completedAt": "2026-01-12T11:02:36.744Z",
+    "updatedAt": "2026-01-12T11:02:36.744Z",
+    "type": "assistant_message",
+    "phase": "sample-phase",
+    "messageId": "message:fake-062",
+    "text": "Sample text written for the fixture.",
+    "streaming": false
+   }
+  ],
+  "checkpointScopes": [],
+  "checkpoints": [],
+  "contextHandoffs": [],
+  "contextTransfers": [],
+  "visibleTurnItems": [],
+  "updatedAt": "2026-01-12T11:10:19.485Z"
+ }
+}

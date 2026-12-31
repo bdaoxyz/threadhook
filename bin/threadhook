@@ -1,0 +1,292 @@
+#!/usr/bin/env node
+// threadhook: reads T3 Code's thread events on this Mac and sends each kept [GB] event to the bot that owns it.
+// `run` sends to live routes (signed, retried, saved across restarts); `run --dry` only prints decisions; `install` makes it run
+// by itself at login (`run --service`, started by launchd).
+// Status lines go to stderr; decision lines to stdout; the service writes both to its own log file. No secret, URL or signature is ever printed or logged.
+// The option helpers and the reconnect loop are ported from T3 Tots v1.5.1 tools/t3listen (MIT, Copyright (c) 2026 Deepusleepy). See NOTICE.
+"use strict";
+const os = require("os"), fs = require("fs"), path = require("path");
+const T3 = require("../src/t3");
+const N = require("../src/normalize");
+const { Watcher } = require("../src/watch");
+const { clean, addSecret } = require("../src/redact");
+const R = require("../src/routes");
+const S = require("../src/secrets");
+const { Store } = require("../src/state");
+const { postOnce } = require("../src/deliver");
+const { cutoffsFor, liveParts, nextAlive } = require("../src/live");
+const { line, brief } = require("../src/output");
+const { liveProblem, loadLiveBots } = require("../src/config");
+const V = require("../src/service");
+const L = require("../src/login");
+
+const USAGE = `threadhook run [--dry] [--routes <file>] [--bots <file>] [--state-dir <dir>] [--title-prefix <text>] [--token-file <path>]
+                [--machine <name>] [--for <seconds>] [--verbose]
+    Follow T3 on this Mac. Each kept event with a live route is signed and sent to that route's bot, retried until it is
+    delivered, and saved so a restart doesn't lose it. An event can arrive more than once (always with the same eventId): the bot
+    must drop repeats. A route with "live": false only logs what it would send.
+    One line per decision on stdout: its id, kind, reason, route and what became of it, never its title or text.
+    --dry (or --shadow): send nothing, save nothing, and print each kept event in full.
+threadhook test --route <bot> [--bots <file>] [--machine <name>]
+    Send one signed test event to that bot and print only the HTTP status.
+threadhook test --dry
+    Print a test event.
+threadhook bot add <bot> [--replace] [--bots <file>]
+    Take in the two files a bot copied to incoming/: <bot>.secret and <bot>.bots.json. Checks both, stores the secret in
+    secrets/<bot>, adds the bot's address to bots.json, then deletes the incoming files. Only that bot's address, auth style and
+    secret are used; its host must already be on this Mac's allowedHosts. --replace: change a bot that is already set up.
+threadhook secret set <bot> [--bots <file>] < file-holding-the-secret
+    Save a bot's signing secret (read from stdin, never the command line) as secrets/<bot>.
+threadhook report [--since 24h]
+    Per bot: events sent, skipped (and why), failed or retrying, and the last event. --since takes minutes, hours or days (90m, 24h, 7d).
+threadhook dead-letters [--clear]
+    List the events that were given up on (id, bot and reason). --clear deletes them once they are dealt with, so status is well again.
+threadhook install [--dry-run]
+    Make it run by itself at every login (a LaunchAgent for this user only, no sudo), start it now, and wait until it is
+    connected to T3. Refuses unless routes.json, bots.json and every secret file pass the same checks a live run makes. Safe to
+    run again: it changes only what is different, and restarts it when a setting changed. --dry-run only prints what it would do.
+threadhook status
+    A few plain lines: running or not, each route, what is waiting, the T3 login's end date, and any problem. Exit 0 = all well
+    (not when T3 can't be reached, its login is refused, it keeps stopping, or an event was given up on).
+threadhook uninstall [--purge] [--dry-run]
+    Stop it and remove it from login. Keeps settings, secrets and state; --purge deletes those too, for good.
+
+Files (in ~/Library/Application Support/threadhook unless $THREADHOOK_DIR is set; see docs/):
+  routes.json   which bot owns which project or title prefix, and whether its route is live (not secret)
+  bots.json     each bot's webhook URL and auth style, and this Mac's allowedHosts (mode 600; never in a repo)
+  secrets/      one secret per bot (mode 600, folder 700) and the T3 token (secrets/t3-token)
+  incoming/     where a bot copies its two files for \`bot add\`
+  state/        saved state, the history for \`report\`, and the dead-letter file (dead-letter.jsonl) for events that kept failing
+  app/          the copy of this program that the service runs (made by install)
+The service's log: ~/Library/Logs/threadhook/threadhook.log (about 1 MB, plus 4 older files).
+threadhook refuses to start if a secret file or bots.json isn't mode 600, sits in an open folder, or is inside a repo.
+
+The T3 token is read from --token-file, else $THREADHOOK_T3_TOKEN_FILE, else secrets/t3-token. install makes (and the service
+renews) its own; for a run by hand a read-only token is enough:
+  t3 auth session issue --scope orchestration:read --label threadhook --token-only`;
+
+const argv = process.argv.slice(2), cmd = argv[0] && !argv[0].startsWith("--") ? argv[0] : "help";
+const flag = (f) => argv.includes(f);
+const opt = (f) => { const eq = argv.find((a) => a.startsWith(f + "=")); if (eq !== undefined) return eq.slice(f.length + 1);
+  const i = argv.indexOf(f); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : undefined; };
+let service = null; // in `run --service`: { log: RotatingLog, record: RunRecord }
+const log = (msg) => { const l = `${new Date().toISOString()} ${clean(msg)}\n`; if (service) service.log.write(l); else process.stderr.write(l); };
+const die = (code, msg) => {
+  if (service) { log(`${code}: ${msg}`); service.record.failed(code, clean(msg)); } else process.stderr.write(`${code}: ${clean(msg)}\n`);
+  process.exit(1);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const print = (e) => { const l = line(e) + "\n"; if (service) service.log.write(l); else process.stdout.write(l); };
+const machine = opt("--machine") || os.hostname().split(".")[0];
+const defaultRoutes = () => process.env.THREADHOOK_DIR ? path.join(S.baseDir(), "routes.json") : R.DEFAULT_ROUTES_FILE;
+const botsFile = () => opt("--bots") || S.defaultBotsFile();
+
+const dry = () => flag("--dry") || flag("--shadow");
+function settings({ required = false } = {}) {
+  const file = opt("--routes") || defaultRoutes();
+  let routes; try { routes = R.loadRoutes(file, { required: required || !!opt("--routes") }); } catch (err) { die(err.code || "BAD_ROUTES", err.message); }
+  const titlePrefix = opt("--title-prefix") ?? (routes ? routes.titlePrefix : null);
+  if (routes && routes.ignored.length) log(`routes: ignoring keys it doesn't know: ${routes.ignored.join(", ")}`);
+  log(`title filter: ${titlePrefix ? `only titles starting with "${titlePrefix}"` : "off"}; routes: ${routes ? routes.routes.map((r) => `${r.name} (${r.live ? "live" : "shadow"})`).join(", ") || "none" : "no routes file, none looked up"}`);
+  return { file, titlePrefix, routes };
+}
+const MIN = 60000;
+// each bot's secret file, in bots.json's order, or null when it can't be read (loading it then says why)
+const secretFilesOf = (file) => { try { return Object.entries(JSON.parse(fs.readFileSync(file, "utf8")).bots).map(([name]) => S.secretFileOf(file, name)); } catch { return null; } };
+
+// `run --service`: started by launchd. Its own rotating log instead of the terminal, a record of starts and stops, and a wait
+// before trying again when it keeps stopping (src/service.js).
+async function startService() {
+  if (dry()) die("USAGE", "--service can't be a dry run");
+  const p = V.paths(), rotating = new V.RotatingLog(p.log); V.trimErrLog(p.errLog);
+  fs.mkdirSync(p.state, { recursive: true, mode: 0o700 });
+  service = { log: rotating, record: new V.RunRecord(p.record), stop: () => { service.record.stopped(); process.exit(0); } };
+  const crash = (err) => die("CRASHED", (err && err.stack) || String(err));
+  process.on("uncaughtException", crash); process.on("unhandledRejection", crash);
+  for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => service.stop()); // run() swaps in its own stop, which also saves the state
+  if (service.record.wait) { log(`stopped early ${service.record.data.failedStarts - 1} times in a row; waiting ${service.record.wait / MIN} min before trying again`); await sleep(service.record.wait); service.record.save({ waitUntil: null }); }
+  service.record.save({ program: V.programPrint(V.programFiles(path.resolve(__dirname, ".."))), plist: V.textPrint(p.plist) });
+  setTimeout(() => service.record.healthy(), V.HEALTHY_MS).unref();
+}
+
+async function run() {
+  if (+process.versions.node.split(".")[0] < 22 || typeof WebSocket === "undefined") die("NODE_TOO_OLD", `threadhook needs Node 22 or newer (found ${process.version})`);
+  const tokenFile = opt("--token-file") || process.env.THREADHOOK_T3_TOKEN_FILE || (process.env.THREADHOOK_DIR ? path.join(S.baseDir(), "secrets", "t3-token") : T3.DEFAULT_TOKEN_FILE);
+  if (flag("--service")) await startService();
+  let base = null;
+  // the service renews its own T3 login; a run by hand never does
+  const check = (t) => T3.checkToken(T3.baseUrl(), T3.headersFor(t));
+  const renew = () => (service ? L.renewIfDue({ tokenFile, t3: L.findT3(), check, log }) : Promise.resolve(null));
+  let token = await renew(); if (!token) try { token = T3.readToken(tokenFile); } catch (err) { die(err.code || "NO_TOKEN", err.message); }
+  addSecret(token);
+  const use = (t) => { token = t; addSecret(t); H = T3.headersFor(t); return true; };
+  // T3 refuses it: maybe the file holds a newer one, maybe it ran out and can be renewed; else someone ended it
+  const recover = async () => {
+    let t = null; try { t = T3.readToken(tokenFile); } catch {}
+    if (t && t !== token) return use(t);
+    if (service) L.markRefused(tokenFile);
+    return renewed();
+  };
+  let H = T3.headersFor(token); // replaced when the login is renewed; every read and reconnect uses the current one
+  const renewed = async () => { const t = await renew(); return t ? use(t) : false; };
+  if (service) setInterval(() => renewed().catch((err) => log(`error: ${err.message}`)), 6 * 60 * MIN).unref();
+  const startedAt = Date.now();
+  const live = !dry();
+  log(`threadhook ${N.RELAY_VERSION} started (${live ? "sending to live routes" : "dry run: decisions are printed, nothing is sent or saved"}); machine "${machine}"`);
+  const { file: routesFile, titlePrefix, routes } = settings({ required: live });
+  let store = null, deliverer = null, cutoffs = null, recut = null, onKept = null, attach = null, history = null, outage = null;
+  if (!live && fs.existsSync(botsFile())) { // dry run: bots.json is read only so its URLs and secrets are stripped from what is printed
+    try { S.loadBots(botsFile()); } catch (err) { log(`note: ${botsFile()} couldn't be loaded (${err.code}: ${err.message}); its values can't be stripped from this dry run's output`); }
+  }
+  if (live) {
+    // which files these are is noted before they are read, so a change in between shows up as a difference
+    const before = service && ((l) => l && V.filesPrint([botsFile(), ...l]))(secretFilesOf(botsFile()));
+    let bots; try { bots = loadLiveBots({ routes, titlePrefix, botsFile: botsFile() }); } catch (err) { die(err.code || "BAD_BOTS", err.message); }
+    if (service) service.record.save({ settings: before });
+    if (bots) S.noteSecrets(botsFile(), [...bots.bots.keys()]);
+    try { store = new Store(opt("--state-dir") || path.join(S.baseDir(), "state"), { log, now: startedAt, lock: true }); } catch (err) { die(err.code || "STATE_ERROR", err.message); }
+    cutoffs = cutoffsFor(store.meta, startedAt, store.fresh); recut = () => cutoffsFor(store.meta, Date.now(), false); // again for each connection
+    const parts = liveParts({ store, bots: bots ? bots.bots : new Map(), log });
+    ({ deliverer, onKept, attach, history } = parts); outage = (why) => parts.outage(why, machine); const markLive = parts.markLive;
+    markLive(routes);
+    store.save();
+    if (service && service.record.wait) outage(`it has stopped ${service.record.data.failedStarts - 1} times in a row${service.record.data.lastError ? ` (${service.record.data.lastError.code})` : ""}`);
+    const waiting = Object.values(deliverer.d.outbox).reduce((n, q) => n + Object.keys(q).length, 0);
+    log(`saved state: ${store.fresh ? "none (first start: nothing from before now is reported)" : "resumed"}; ${waiting} event(s) waiting to be delivered; bots: ${bots ? [...bots.bots.values()].map((b) => `${b.name} (${b.style})`).join(", ") || "none" : "none"}`);
+    // routes.json is read again when it changes; a change that would leave a live route without a bot is refused
+    fs.watchFile(routesFile, { interval: 5000 }, () => {
+      let next; try { next = R.loadRoutes(routesFile, { required: true }); } catch (err) { return log(`routes.json changed but can't be used (${err.message}); keeping the old routes`); }
+      const bad = liveProblem({ routes: next, titlePrefix: opt("--title-prefix") ?? next.titlePrefix, bots }); if (bad) return log(`routes.json changed but ${bad.message}; keeping the old routes`);
+      w.routes = next; if (opt("--title-prefix") === undefined) w.titlePrefix = next.titlePrefix; markLive(next); deliverer.recheck(); store.save(); checkProjects();
+      log(`routes reloaded: ${next.routes.map((r) => `${r.name} (${r.live ? "live" : "shadow"})`).join(", ") || "none"}`);
+    }).unref();
+  }
+  const finish = () => { try { if (store) store.save(); } catch {} if (service) service.record.stopped(); process.exit(0); };
+  if (service) service.stop = finish; else for (const s of ["SIGINT", "SIGTERM"]) process.on(s, finish);
+  const secs = +opt("--for"); if (secs > 0) setTimeout(() => { log(`--for ${secs}: done`); finish(); }, secs * 1000).unref();
+  let connected = false, connectedAt = 0, cutOffSince = Date.now(); const heard = {};
+  const w = new Watcher({ readThread: (id) => T3.readThread(base, H, id), emit: live ? (x) => { print(brief(x)); history(x); } : print, log, machine, startedAt, verbose: flag("--verbose"),
+    onStop: (where) => { try { if (store) store.save(); } catch {} if (service) service.record.failed("T3_SHAPE_CHANGED", `T3's data is missing ${clean(where.join(", "))}`); process.exit(3); }, titlePrefix, routes, store, cutoffs, recut, onKept });
+  if (deliverer) { attach(w); deliverer.start(); }
+  // cut off from T3 for 10 minutes, or its login refused: one alert (routes.json's alertRoute). Over once it has been connected for 10.
+  if (outage) setInterval(() => { if (connected) { if (Date.now() - connectedAt >= 10 * MIN) outage(null); } else if (Date.now() - cutOffSince >= 10 * MIN) outage("it can't reach T3 Code"); }, MIN).unref();
+  // lastAlive (the catch-up watermark) moves only while connected, only after the first snapshot's catch-up is done, never
+  // past a stream value or re-look not yet dealt with, never past the last time T3 was heard from (a connection can be dead for a
+  // while before that shows), and not while a catch-up read is still to be retried
+  const tick = () => {
+    if (!connected || !store) return;
+    store.meta.lastAlive = nextAlive(store.meta.lastAlive, w.oldestPending(), Math.min(Date.now(), heard.at || Date.now()));
+    try { store.save(); } catch (err) { log(`couldn't save state: ${err.message}`); }
+  };
+  if (store) setInterval(tick, MIN).unref();
+  if (store) setInterval(() => { store.trim(); if (service) V.trimErrLog(V.paths().errLog); }, 6 * 60 * MIN).unref();
+  // a live route whose project ids T3 doesn't know would match nothing, silently: say so (install refuses to call it ready)
+  const checkProjects = () => {
+    if (!w.baselined) return; // T3's projects aren't known yet: done at the first snapshot
+    const lost = w.routes.routes.filter((r) => r.live && r.projects.some((id) => !w.projects.has(id))).map((r) => r.name);
+    if (service) service.record.save({ routes: V.routesPrint(w.routes), lostRoutes: lost });
+    if (lost.length) log(`PROJECT_NOT_FOUND: T3 has no project with an id routes.json gives for: ${lost.join(", ")}`);
+  };
+  let delay = 2000, warned = "";
+  for (;;) {
+    const where = T3.locate(); base = where.base || null;
+    if (!base) { const why = where.problem ? `T3_NOT_LOCAL: ${where.problem}` : "T3 Code isn't running here; waiting for it"; if (warned !== why) log(why); warned = why; await sleep(30000); continue; }
+    const ok = await T3.connect({ base, H, log, heard, onClose: () => w.offline(), onValue: (v, first) => { const p = w.push(v, first);
+      if (first && store) p.then(() => { connected = true; connectedAt = Date.now(); tick(); checkProjects(); if (service) { L.markAccepted(tokenFile); service.record.save({ connected: true, connectedAt: Date.now(), loginRefused: false }); } }).catch(() => {}); return p; } });
+    w.offline(); if (connected) cutOffSince = Date.now(); connected = false; if (service) service.record.save({ connected: false });
+    if (ok) { delay = 2000; warned = ""; }
+    else if (await T3.tokenRefused(base, H)) { if (await recover()) continue; if (service) service.record.save({ loginRefused: true }); if (outage) outage("T3 refuses its login"); if (warned !== "tok") log(`TOKEN_REJECTED: T3 refused the token (expired or revoked); ${service ? "run `threadhook install` to get" : "issue"} a new one`); warned = "tok"; delay = 300000; }
+    else { if (warned !== "unreachable") log(`can't reach T3 at ${base}; retrying`); warned = "unreachable"; }
+    await sleep(delay); delay = Math.min(delay * 2, 60000);
+  }
+}
+
+async function test() {
+  if (dry()) return print({ ...N.testEvent({ machine }), verdict: "keep", reason: "test", routeBy: null });
+  const name = opt("--route") || opt("--bot");
+  if (!name) die("USAGE", "say which bot: threadhook test --route <bot> (or --dry to only print one)");
+  let bots; try { bots = S.loadBots(botsFile()); } catch (err) { die(err.code || "BAD_BOTS", err.message); }
+  const bot = bots.bots.get(name); if (!bot) die("NO_BOT", `bots.json has no bot "${name}"`);
+  const e = N.testEvent({ machine }); e.route = name;
+  const r = await postOnce(bot, e);
+  console.log(r.status ? `HTTP ${r.status}` : `no answer (${r.why})`);
+  process.exit(r.ok ? 0 : 1);
+}
+
+async function secret() {
+  const name = argv[2];
+  if (argv[1] !== "set" || !name || name.startsWith("--")) die("USAGE", "threadhook secret set <bot> < file-holding-the-secret");
+  if (process.stdin.isTTY) die("USAGE", "the secret is read from stdin, not typed: threadhook secret set <bot> < file");
+  const chunks = []; for await (const c of process.stdin) chunks.push(c);
+  try { const r = S.writeSecret(botsFile(), name, Buffer.concat(chunks).toString("utf8")); console.log(`saved the secret for "${name}" (auth ${r.style}) in ${clean(r.file)}`); }
+  catch (err) { die(err.code || "BAD_SECRET", err.message); }
+}
+
+async function bot() {
+  const name = argv[2], rest = argv.slice(3).filter((a, i, l) => a !== "--replace" && a !== "--bots" && !a.startsWith("--bots=") && l[i - 1] !== "--bots" && a !== "--machine" && l[i - 1] !== "--machine");
+  if (argv[1] !== "add" || !name || name.startsWith("--") || rest.length) die("USAGE", "threadhook bot add <bot> [--replace]; nothing was done");
+  let r; try { r = require("../src/bots").addBot(botsFile(), name, { replace: flag("--replace") }); } catch (err) { die(err.code || "BAD_BOTS", err.message); }
+  console.log(`${r.replaced ? "replaced" : "added"} "${name}" (auth ${r.auth}); its secret is stored, and ${r.removed.length} incoming file(s) deleted`);
+  if (r.left.length) console.log(`couldn't delete ${clean(r.left.join(", "))}; delete ${r.left.length === 1 ? "it" : "them"} by hand`);
+  console.log(`next: threadhook test --route ${name}, then a route for it in routes.json, then threadhook install (that restarts the service with the new bot)`);
+  if (r.left.length) process.exit(1);
+}
+
+function report() {
+  const { parseSince, report: make } = require("../src/report"), label = opt("--since") || (flag("--since") ? "" : "24h"), since = parseSince(label);
+  if (!since) die("USAGE", "--since takes minutes, hours or days: 90m, 24h, 7d");
+  make(V.paths(), { since, label }).forEach((l) => console.log(clean(l)));
+}
+
+// what was given up on: ids, bots and reasons, never a title or text
+async function deadLetters() {
+  const odd = argv.slice(1).find((a) => a !== "--clear"); if (odd !== undefined) die("USAGE", `threadhook dead-letters doesn't take "${odd}"; nothing was done`);
+  const { readDead } = require("../src/state"), f = V.paths().deadFile, taken = `${f}.clearing`, clear = flag("--clear");
+  let l = clear ? readDead(taken) : []; // left by a --clear that was cut off
+  if (clear) { // moved aside first: what the service adds from now on goes into a new file, and isn't deleted unseen
+    try { fs.renameSync(f, taken); await sleep(200); l = l.concat(readDead(taken)); } catch (err) { if (err.code !== "ENOENT") throw err; }
+  } else l = readDead(f);
+  if (!l.length) return console.log("no dead letters");
+  for (const x of l) console.log(clean(`${x.at ? new Date(x.at).toISOString() : "?"}  ${x.route || "-"}  ${x.event || "-"}  ${x.eventId || "-"}  ${x.reason}`));
+  if (clear) { fs.unlinkSync(taken); console.log(`deleted ${l.length} dead letter(s)`); }
+}
+
+// install, uninstall, status. Flags are checked first: a typo (or --help) must never turn into a real install.
+async function setup() {
+  const I = require("../src/install"), dryRun = flag("--dry-run") || flag("--dry");
+  const known = { install: ["--dry-run", "--dry"], uninstall: ["--dry-run", "--dry", "--purge"], status: [] }[cmd], odd = argv.slice(1).find((a) => !known.includes(a));
+  if (odd !== undefined) die("USAGE", `threadhook ${cmd} doesn't take "${odd}"; nothing was done (it takes: ${known.join(", ") || "nothing"})`);
+  const say = (m) => console.log(clean(m)), toolDir = path.resolve(__dirname, "..");
+  const ctx = { p: V.paths(), run: L.runCmd, log: say, node: I.stableNode(process.execPath, os.homedir()), toolDir, uid: process.getuid ? process.getuid() : -1, platform: process.platform, env: process.env,
+    t3: L.findT3(), waitMs: 45000, sleep, now: Date.now,
+    http: { problem: () => T3.locate().problem || null, reachable: async () => { const b = T3.baseUrl(); return !!b && T3.reachable(b); }, check: (t) => T3.checkToken(T3.baseUrl(), T3.headersFor(t)) } };
+  if (+process.versions.node.split(".")[0] < 22) die("NODE_TOO_OLD", `threadhook needs Node 22 or newer (found ${process.version})`);
+  const showStatus = async () => { const s = await I.status(ctx); s.lines.forEach(say); return s; };
+  if (cmd === "status") process.exit((await showStatus()).ok ? 0 : 1);
+  const plan = cmd === "install" ? await I.planInstall(ctx) : await I.planUninstall(ctx, { purge: flag("--purge") });
+  if (cmd === "install") say(`settings are fine: ${plan.routes.routes.map((r) => `${r.name} (${r.live ? "live" : "shadow: nothing is sent"})`).join(", ")}`);
+  const sayLeft = (gone, verb) => { const left = plan.left(gone); if (!left.length) return false; say(`${verb} (not deleted; look at them and delete them yourself):`); for (const x of left) { say(`  ${x.what}:`); x.files.forEach((f) => say(`    ${f}`)); } return true; };
+  if (dryRun) {
+    if (cmd === "uninstall" && flag("--purge")) sayLeft(true, "would be LEFT BEHIND");
+    if (!plan.steps.length) return say(cmd === "install" ? "already installed and running; install would change nothing" : "not installed; uninstall would change nothing");
+    say(`${cmd} would:`); plan.steps.forEach((s, i) => say(`  ${i + 1}. ${s.text}`));
+    if (plan.plistChanged) say(`\nthe LaunchAgent file would be (~ is written out in full in the real one):\n${plan.plist}`);
+    return say("\ndry run: nothing was changed");
+  }
+  if (!plan.steps.length) say(cmd === "install" ? "already installed and running; nothing to change" : "not installed; nothing to do");
+  await I.execute(ctx, plan.steps);
+  if (cmd === "uninstall") {
+    if (!flag("--purge")) return plan.steps.length ? say(`uninstalled. ${plan.kept}`) : undefined;
+    const left = sayLeft(false, "LEFT BEHIND"); return plan.steps.length || left ? say(left ? "uninstalled; its own files are deleted, the ones above are not" : "uninstalled, and its files deleted") : undefined;
+  }
+  say(""); process.exit((await showStatus()).serviceOk ? 0 : 1);
+}
+
+if (["install", "uninstall", "status"].includes(cmd)) setup().catch((err) => die(err.code || "ERROR", err.message));
+else if (cmd === "run") run().catch((err) => die("ERROR", err.message));
+else if (cmd === "test") test().catch((err) => die("ERROR", err.message));
+else if (cmd === "bot") bot().catch((err) => die("ERROR", err.message));
+else if (cmd === "report") report();
+else if (cmd === "dead-letters") deadLetters().catch((err) => die(err.code || "ERROR", err.message));
+else if (cmd === "secret") secret().catch((err) => die("ERROR", err.message));
+else { console.log(USAGE); process.exit(cmd === "help" || flag("--help") ? 0 : 1); }
