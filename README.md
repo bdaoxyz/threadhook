@@ -28,9 +28,6 @@ threadhook:  T3 thread -> threadhook (on your Mac) -> the bot that owns the thre
 - **T3 Code running on that same Mac**, with its `t3` command installed (`t3 --version`). Last tested with T3 Code 0.1.18.
 - **A bot with a webhook routine**: an `https` address that takes a JSON `POST`, plus a signing secret.
 
-If T3 Tots' listener or another tool already sends this project's events to a bot, switch that off for the project when you turn
-threadhook on, or the bot hears every event twice.
-
 > **T3 can break this.** threadhook listens to the event stream T3 Code uses for its own app. That stream is internal: it isn't a
 > documented, stable interface, and any T3 update can change it. threadhook checks for the fields it needs, and if they are gone it
 > logs `T3_SHAPE_CHANGED` and stops instead of guessing. After a T3 update, run `bin/threadhook status`.
