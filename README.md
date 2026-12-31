@@ -12,16 +12,12 @@ When a bot hands a job to a T3 thread, it needs to know when the job is done. Mo
 minutes until it finishes. Every check wakes the bot and uses up a turn, even when nothing has changed. It's like walking to the
 mailbox every few minutes all day in case a letter came.
 
-Some setups push T3's events to one "relay" bot instead. That bot works out who each event is for and passes it along. It's better
-than polling, but each event still wakes two or three bots, and when the relay is busy everybody waits.
-
 threadhook is the mail carrier who walks the letter straight to your desk. It reads the label on each thread, drops the events
 nobody needs, and sends the rest straight to the bot that owns that thread, only when something actually happens. One event wakes
 one bot, once.
 
 ```
 polling:     bot checks the T3 thread every few minutes, again and again, until the job is done
-relay:       T3 thread -> relay bot -> main bot -> the bot that owns the thread
 threadhook:  T3 thread -> threadhook (on your Mac) -> the bot that owns the thread
 ```
 
